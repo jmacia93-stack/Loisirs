@@ -56,6 +56,7 @@ PHRASES = {
     'build': "Construis le mot",
     'newsounds': "Bravo ! Tu as gagné de nouveaux sons ! Touche-les pour les écouter.",
     'first': "Voici tes premiers sons. Touche-les pour les écouter.",
+    'write': "Suis la route avec ton doigt, en commençant par le point vert !",
     'locked': "Encore un peu de sons à apprendre, et ce jeu va s'ouvrir !",
     'p0': "Bravo !", 'p1': "Super !", 'p2': "Génial !", 'p3': "Bien joué !", 'p4': "Youpi !", 'p5': "Tu lis comme un grand !",
 }

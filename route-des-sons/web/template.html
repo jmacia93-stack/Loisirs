@@ -130,6 +130,19 @@ button{font:inherit;border:none;cursor:pointer;color:inherit;background:none;pad
 .reclist button.ok{background:#c8e6c9}
 .reclist button.cur{box-shadow:0 0 0 .7vmin #ffb300}
 .recbtn{display:block;width:100%;background:#ffe0b2;border-radius:4vmin;padding:2vmin;font-size:min(5vw,4.4vh);margin-bottom:3vmin}
+.writebar{display:flex;gap:1.5vmin;align-items:center;flex-wrap:wrap;justify-content:center;padding:0 3vmin;flex:0 0 auto}
+.writebar input{font:inherit;font-size:min(5vw,4.2vh);padding:1vmin 2.5vmin;border-radius:3vmin;border:.5vmin solid #ffcc80;width:min(42vw,40vh);text-transform:uppercase;outline:none}
+.writebar button{background:#fff;border-radius:3vmin;padding:1vmin 2.5vmin;font-size:min(4.2vw,3.8vh);box-shadow:0 .5vmin 0 rgba(0,0,0,.1)}
+.writebar .ok{background:#43a047;color:#fff}
+.wbox{position:relative;width:96vw;flex:1 1 auto;min-height:0;display:flex}
+.wbox svg{width:100%;height:100%}
+.wbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.wtools{flex:0 0 auto;padding-bottom:2vmin;display:flex;gap:3vmin}
+.road{fill:none;stroke:#90a4ae;stroke-linecap:round;stroke-linejoin:round;stroke-width:20;transition:stroke .4s}
+.lane{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6;stroke-dasharray:6 7}
+.ltr.done .road{stroke:#66bb6a}
+.startdot{fill:#43a047;stroke:#fff;stroke-width:2.5;animation:dotp 1s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes dotp{50%{transform:scale(1.35)}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .conf{position:absolute;top:-5vh;width:1.8vmin;height:2.8vmin;border-radius:.4vmin;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(115vh) rotate(800deg)}}
@@ -340,7 +353,8 @@ const GAMES=[
  {icon:'🚂',name:'Le train des sons',bg:'#b3e5fc',run:gTrain},
  {icon:'🎯',name:'Les syllabes',bg:'#fff9c4',run:gSyl},
  {icon:'📖',name:'Lis le mot',bg:'#c8e6c9',run:gRead,needW:true},
- {icon:'🧩',name:'Construis le mot',bg:'#e1bee7',run:gBuild,needW:true}];
+ {icon:'🧩',name:'Construis le mot',bg:'#e1bee7',run:gBuild,needW:true},
+ {icon:'✏️',name:"J'écris",bg:'#ffe0b2',run:gWrite}];
 
 /* ---------- popups ---------- */
 function showNew(level,msg){stopVoice();reset();const list=D.G.filter(g=>g.lvl===level);
@@ -425,6 +439,72 @@ $('#recNext').onclick=()=>{if(ri<RI.length-1){ri++;$('#recMsg').textContent='';r
 $('#recPrev').onclick=()=>{if(ri>0){ri--;$('#recMsg').textContent='';recRender()}};
 $('#recBack').onclick=()=>{stopRec();if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}show('home');renderHome()};
 $('#openRec').onclick=openRecorder;
+
+/* ---------- 6. J'écris (lettres majuscules à suivre) ---------- */
+const LET={A:[70,['M0 100 L35 0 L70 100','M14 62 L56 62']],B:[64,['M0 100 L0 0','M0 0 L34 0 Q60 0 60 25 Q60 50 34 50 L0 50','M0 50 L36 50 Q64 50 64 75 Q64 100 36 100 L0 100']],
+ C:[80,['M78 18 A45 50 0 1 0 78 82']],D:[70,['M0 100 L0 0','M0 0 L25 0 Q70 0 70 50 Q70 100 25 100 L0 100']],E:[60,['M0 0 L0 100','M0 0 L60 0','M0 50 L48 50','M0 100 L60 100']],
+ F:[60,['M0 0 L0 100','M0 0 L60 0','M0 50 L48 50']],G:[88,['M78 18 A45 50 0 1 0 88 62 L88 52 L55 52']],H:[70,['M0 0 L0 100','M70 0 L70 100','M0 50 L70 50']],I:[0,['M0 0 L0 100']],
+ J:[50,['M50 0 L50 70 Q50 100 25 100 Q0 100 0 76']],K:[64,['M0 0 L0 100','M62 0 L0 56','M20 38 L64 100']],L:[55,['M0 0 L0 100 L55 100']],M:[80,['M0 100 L0 0 L40 70 L80 0 L80 100']],
+ N:[70,['M0 100 L0 0 L70 100 L70 0']],O:[90,['M45 0 A45 50 0 1 0 45 100 A45 50 0 1 0 45 0']],P:[62,['M0 100 L0 0','M0 0 L35 0 Q62 0 62 27 Q62 54 35 54 L0 54']],
+ Q:[92,['M45 0 A45 50 0 1 0 45 100 A45 50 0 1 0 45 0','M56 70 L92 104']],R:[66,['M0 100 L0 0','M0 0 L35 0 Q62 0 62 27 Q62 54 35 54 L0 54','M30 54 L66 100']],
+ S:[70,['M68 16 Q60 0 36 0 Q4 0 4 26 Q4 45 36 50 Q70 55 70 77 Q70 100 36 100 Q8 100 0 82']],T:[70,['M0 0 L70 0','M35 0 L35 100']],
+ U:[70,['M0 0 L0 64 Q0 100 35 100 Q70 100 70 64 L70 0']],V:[70,['M0 0 L35 100 L70 0']],W:[92,['M0 0 L23 100 L46 30 L69 100 L92 0']],X:[70,['M0 0 L70 100','M70 0 L0 100']],
+ Y:[70,['M0 0 L35 50 L70 0','M35 50 L35 100']],Z:[70,['M0 0 L70 0 L0 100 L70 100']],
+ '0':[60,['M30 0 A30 50 0 1 0 30 100 A30 50 0 1 0 30 0']],'1':[40,['M8 22 L36 0 L36 100']],'2':[68,['M4 26 Q4 0 35 0 Q66 0 66 28 Q66 52 0 100 L68 100']],
+ '3':[66,['M4 16 Q14 0 34 0 Q62 0 62 25 Q62 48 30 48 Q66 50 66 75 Q66 100 34 100 Q10 100 2 86']],'4':[68,['M50 100 L50 0 L0 70 L68 70']],
+ '5':[66,['M60 0 L10 0 L5 46 Q20 38 35 38 Q66 38 66 69 Q66 100 34 100 Q10 100 2 86']],'6':[66,['M58 8 Q48 0 35 0 Q0 0 0 55 Q0 100 33 100 Q66 100 66 69 Q66 38 33 38 Q8 38 1 58']],
+ '7':[66,['M0 0 L66 0 L22 100']],'8':[66,['M33 48 Q60 46 60 24 Q60 0 33 0 Q6 0 6 24 Q6 46 33 48 Q66 52 66 75 Q66 100 33 100 Q0 100 0 75 Q0 52 33 48']],
+ '9':[64,['M64 30 Q64 0 32 0 Q0 0 0 30 Q0 60 32 60 Q64 60 64 30 L64 100']]};
+const ACC={'É':['E','M24 -12 L40 -30'],'È':['E','M20 -30 L36 -12'],'Ê':['E','M14 -12 L28 -28 L42 -12'],'À':['A','M26 -30 L42 -12'],'Ç':['C','M48 100 L48 110 Q60 110 60 119']};
+function glyph(ch){if(LET[ch])return LET[ch];if(ACC[ch]){const[b,x]=ACC[ch];return[LET[b][0],[...LET[b][1],x]]}return null}
+function normWord(s){return (s||'').toUpperCase().replace(/[ÂÄ]/g,'A').replace(/[ÎÏ]/g,'I').replace(/[ÔÖ]/g,'O').replace(/[ÛÜÙ]/g,'U').replace(/Ë/g,'E')
+ .replace(/[^A-ZÉÈÊÀÇ0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,12)}
+const SNDOF={'É':'é','È':'é','Ê':'é','À':'a','Ç':'s'};
+let wWord='MOTO',wRecent=[];
+try{wWord=localStorage.getItem('rds_wword')||'MOTO';wRecent=JSON.parse(localStorage.getItem('rds_wrecent')||'[]')}catch(e){}
+function gWrite(){reset();
+ stage.innerHTML=`<div class="writebar"><input id="wIn" maxlength="12" placeholder="Mot ou lettre (parent)" autocomplete="off" autocapitalize="characters"><button class="ok" id="wOk">✓</button><span id="wChips"></span></div>
+ <div class="wbox" id="wbox"></div><div class="wtools"><button class="round" id="wClear" aria-label="Effacer">🧽</button></div>`;
+ const inp=$('#wIn');const go=()=>{const w=normWord(inp.value);if(!w){nudge(inp);return}inp.value='';inp.blur();setWord(w)};
+ $('#wOk').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};
+ renderChips();drawWord(wWord);ask(['p:write'])}
+function renderChips(){const c=$('#wChips');if(!c)return;c.innerHTML='';
+ [...new Set([...wRecent,'A','MOTO','PAPA','MAMAN','VÉLO','BUS'])].slice(0,8).forEach(w=>{const b=document.createElement('button');b.textContent=w;b.onclick=()=>setWord(w);c.append(b)})}
+function setWord(w){wWord=w;wRecent=[w,...wRecent.filter(x=>x!==w)].slice(0,5);try{localStorage.setItem('rds_wword',w);localStorage.setItem('rds_wrecent',JSON.stringify(wRecent))}catch(e){}
+ renderChips();drawWord(w);ask(['p:write'])}
+function drawWord(word){const box=$('#wbox');if(!box)return;
+ const GAP=34,SP=50;let x=0;const parts=[];
+ [...word].forEach(ch=>{if(ch===' '){x+=SP;return}const g=glyph(ch);if(!g)return;parts.push({ch,x,g});x+=g[0]+GAP});
+ const W=Math.max(x-GAP,60);const NS='http://www.w3.org/2000/svg';
+ box.innerHTML=`<svg viewBox="${-24} -42 ${W+48} 170" preserveAspectRatio="xMidYMid meet"></svg><canvas></canvas>`;
+ const svg=box.querySelector('svg'),cv=box.querySelector('canvas');
+ const letters=parts.map((p,li)=>{const gEl=document.createElementNS(NS,'g');gEl.setAttribute('class','ltr');gEl.setAttribute('transform',`translate(${p.x},0)`);svg.append(gEl);
+  const strokes=p.g[1].map(d=>{const r=document.createElementNS(NS,'path');r.setAttribute('d',d);r.setAttribute('class','road');gEl.append(r);return{d,road:r}});
+  strokes.forEach(s=>{const l=document.createElementNS(NS,'path');l.setAttribute('d',s.d);l.setAttribute('class','lane');gEl.append(l);s.lane=l});
+  strokes.forEach(s=>{const L=s.road.getTotalLength();s.pts=[];for(let t=0;t<=L;t+=3){const q=s.road.getPointAtLength(t);s.pts.push({x:q.x+p.x,y:q.y,hit:false})}
+   const q0=s.road.getPointAtLength(0);s.start={x:q0.x,y:q0.y}});
+  return{ch:p.ch,g:gEl,strokes,done:false}});
+ const dot=document.createElementNS(NS,'circle');dot.setAttribute('r','8');dot.setAttribute('class','startdot');svg.append(dot);
+ let finished=false;
+ function nextStroke(){for(const L of letters)for(const s of L.strokes)if(!s.done)return{L,s};return null}
+ function placeDot(){const n=nextStroke();if(!n){dot.style.display='none';return}dot.style.display='';const tx=parts[letters.indexOf(n.L)].x;
+  dot.setAttribute('cx',n.s.start.x+tx);dot.setAttribute('cy',n.s.start.y)}
+ placeDot();
+ const ctx=cv.getContext('2d');let last=null;
+ function size(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+ size();
+ function toSvg(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+ function check(p){letters.forEach(L=>{if(L.done)return;L.strokes.forEach(s=>{s.pts.forEach(q=>{if(!q.hit&&Math.hypot(q.x-p.x,q.y-p.y)<15)q.hit=true});
+   if(!s.done&&s.pts.filter(q=>q.hit).length>=s.pts.length*0.85){s.done=true;sfx.pop()}});
+  if(!L.done&&L.strokes.every(s=>s.done)){L.done=true;L.g.classList.add('done');const k=SNDOF[L.ch]||L.ch.toLowerCase();if(CLIPS['snd:'+k]||REC['snd:'+k])speak(['snd:'+k])}});
+  placeDot();
+  if(!finished&&letters.length&&letters.every(L=>L.done)){finished=true;const up=celebrate([],false);if(!up)later(()=>drawWord(word),3800)}}
+ cv.onpointerdown=e=>{audio();size();try{cv.setPointerCapture(e.pointerId)}catch(_){}const r=cv.getBoundingClientRect();last={x:e.clientX-r.left,y:e.clientY-r.top};check(toSvg(e))};
+ cv.onpointermove=e=>{if(!last)return;const r=cv.getBoundingClientRect(),cur={x:e.clientX-r.left,y:e.clientY-r.top};
+  const sc=svg.getScreenCTM().a;ctx.strokeStyle='rgba(255,112,67,.85)';ctx.lineWidth=Math.max(6,9*sc);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(cur.x,cur.y);ctx.stroke();last=cur;check(toSvg(e))};
+ cv.onpointerup=cv.onpointercancel=()=>{last=null};
+ $('#wClear').onclick=()=>drawWord(word)}
 
 /* ---------- navigation ---------- */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
